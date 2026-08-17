@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import SwiftData
 
-/// 计时状态机。已完成:工作时段截断、下班自动停止、恢复补算(M2)、结果卡片与历史(M3)、收益(M4)。
-/// 后续里程碑将加入:本地通知(M5)、运动检测(M6)、数据修正(M7)。
+/// 计时状态机。已完成:工作时段截断、下班自动停止、恢复补算(M2)、结果卡片与历史(M3)、收益(M4)、
+/// 本地通知(M5)、运动检测自动停止(M6)。后续里程碑将加入:数据修正(M7)。
 enum PoopTimerState: Equatable {
     case idle
     case running(startDate: Date)
@@ -49,8 +49,17 @@ final class TimerService {
     /// 工作时段缓存。设置页增删时段后调用 refreshSchedules() 刷新。
     private var workSchedules: [WorkSchedule] = []
 
+    /// 通知服务,由 App 装配(NotificationService 侧是 weak 引用,无循环引用)。
+    var notificationService: NotificationService?
+    /// 运动检测服务:计时中监测起身行走,自动停止。
+    let motionService = MotionService()
+
     init(modelContext: ModelContext) {
         self.modelContext = modelContext
+        // 必须先装配回调再恢复:恢复流程可能立即触发运动补算停止。
+        motionService.onWalkThresholdReached = { [weak self] in
+            self?.stop()
+        }
         recoverIfNeeded()
     }
 
@@ -87,6 +96,10 @@ final class TimerService {
         // 持久化:App 被杀后靠这个字段恢复(见 recoverIfNeeded)。
         defaults.set(startDate.timeIntervalSince1970, forKey: AppStorageKeys.activeTimerStartTimestamp)
         startTicker()
+        // 通知:取消今天剩余整点提醒,安排超时提醒;运动检测:开始监测起身行走。
+        notificationService?.cancelTodayReminders()
+        Task { await notificationService?.scheduleTimeoutReminder() }
+        motionService.startMonitoring()
     }
 
     func stop() {
@@ -117,6 +130,8 @@ final class TimerService {
             } else {
                 state = .running(startDate: startDate)
                 startTicker()
+                // 恢复计时后立即查最近活动状态:若正在步行则补算停止(文档 7.2.3)。
+                motionService.checkOnForeground()
             }
         } else {
             // 跨天(极端情况):结束时间按开始日期当天最后下班时间计算。
@@ -172,6 +187,11 @@ final class TimerService {
         defaults.removeObject(forKey: AppStorageKeys.activeTimerStartTimestamp)
         state = .idle
         elapsed = 0
+        // 通知:取消超时提醒;当天已拉过,取消剩余整点提醒。
+        notificationService?.cancelTimeoutReminder()
+        notificationService?.cancelTodayReminders()
+        // 运动检测停止。
+        motionService.stopMonitoring()
     }
 
     private func saveRecord(startDate: Date, endDate: Date, actual: TimeInterval, effective: TimeInterval) {

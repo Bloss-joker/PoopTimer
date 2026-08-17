@@ -1,14 +1,18 @@
 import SwiftData
 import SwiftUI
+import UIKit
+import UserNotifications
 
-/// 设置页:工作时段(支持添加/编辑/删除)、月薪设置。
+/// 设置页:工作时段(支持添加/编辑/删除)、通知权限、月薪设置。
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(TimerService.self) private var timerService
+    @Environment(NotificationService.self) private var notificationService
     @Query(sort: \WorkSchedule.startMinutes) private var schedules: [WorkSchedule]
     @AppStorage(AppStorageKeys.monthlySalary) private var monthlySalary: Double = 0
     @State private var showingAddSheet = false
     @State private var editingSchedule: WorkSchedule?
+    @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
 
     var body: some View {
         NavigationStack {
@@ -49,6 +53,26 @@ struct SettingsView: View {
                 } footer: {
                     Text("用于计算带薪收益:时薪 = 月薪 ÷ 21.75 ÷ 每日工作小时数。不填则收益显示为 0。")
                 }
+
+                Section {
+                    LabeledContent("通知权限", value: notificationStatusText)
+                    if notificationStatus == .denied {
+                        Button("去系统设置开启") {
+                            openSystemSettings()
+                        }
+                    } else if notificationStatus == .notDetermined {
+                        Button("请求通知权限") {
+                            Task { await requestNotificationPermission() }
+                        }
+                    }
+                } header: {
+                    Text("通知")
+                } footer: {
+                    Text("整点提醒与超时提醒需要通知权限。超时提醒当前为测试值 3 分钟,正式上线改为 20 分钟。")
+                }
+            }
+            .task {
+                await refreshNotificationStatus()
             }
             .sheet(item: $editingSchedule) { schedule in
                 ScheduleSheet(schedule: schedule)
@@ -84,6 +108,33 @@ struct SettingsView: View {
         }
         try? modelContext.save()
         timerService.refreshSchedules()
+    }
+
+    // MARK: - 通知权限
+
+    private var notificationStatusText: String {
+        switch notificationStatus {
+        case .authorized, .provisional, .ephemeral: return "已开启"
+        case .denied: return "已关闭"
+        case .notDetermined: return "未请求"
+        @unknown default: return "未知"
+        }
+    }
+
+    private func refreshNotificationStatus() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        notificationStatus = settings.authorizationStatus
+    }
+
+    private func requestNotificationPermission() async {
+        await notificationService.requestAuthorization()
+        await refreshNotificationStatus()
+    }
+
+    private func openSystemSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
+        }
     }
 }
 

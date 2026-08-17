@@ -20,6 +20,8 @@
 		CC000000000000000000000B /* StatisticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000000B /* StatisticsService.swift */; };
 		CC000000000000000000000C /* EarningsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000000C /* EarningsService.swift */; };
 		CC000000000000000000000D /* ResultCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000000D /* ResultCardView.swift */; };
+		CC000000000000000000000E /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000000E /* NotificationService.swift */; };
+		CC000000000000000000000F /* MotionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000000F /* MotionService.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,6 +39,8 @@
 		BB000000000000000000000B /* StatisticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatisticsService.swift; sourceTree = "<group>"; };
 		BB000000000000000000000C /* EarningsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EarningsService.swift; sourceTree = "<group>"; };
 		BB000000000000000000000D /* ResultCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultCardView.swift; sourceTree = "<group>"; };
+		BB000000000000000000000E /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		BB000000000000000000000F /* MotionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -93,6 +97,8 @@
 				BB0000000000000000000003 /* TimerService.swift */,
 				BB000000000000000000000B /* StatisticsService.swift */,
 				BB000000000000000000000C /* EarningsService.swift */,
+				BB000000000000000000000E /* NotificationService.swift */,
+				BB000000000000000000000F /* MotionService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -207,6 +213,8 @@
 				CC000000000000000000000B /* StatisticsService.swift in Sources */,
 				CC000000000000000000000C /* EarningsService.swift in Sources */,
 				CC000000000000000000000D /* ResultCardView.swift in Sources */,
+				CC000000000000000000000E /* NotificationService.swift in Sources */,
+				CC000000000000000000000F /* MotionService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -339,6 +347,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSMotionUsageDescription = "需要使用运动传感器检测您的活动状态,以自动停止计时。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -363,6 +372,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSMotionUsageDescription = "需要使用运动传感器检测您的活动状态,以自动停止计时。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

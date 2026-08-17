@@ -36,7 +36,7 @@ struct TimerView: View {
             Text(formatElapsed(timer.elapsed))
                 .font(.system(size: 56, weight: .bold, design: .rounded))
                 .monospacedDigit()
-            Text("完成后点击下方「结束」;跨越下班时间将自动停止")
+            Text("起身行走约 3 秒自动停止;跨越下班时间也会自动停止")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
             if !timer.isInWorkHours {
