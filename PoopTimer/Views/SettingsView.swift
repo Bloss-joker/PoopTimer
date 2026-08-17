@@ -1,20 +1,32 @@
 import SwiftData
 import SwiftUI
 
-/// 设置页(里程碑 2):工作时段的添加/删除。里程碑 4 加入月薪设置。
+/// 设置页:工作时段(支持添加/编辑/删除)、月薪设置。
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(TimerService.self) private var timerService
     @Query(sort: \WorkSchedule.startMinutes) private var schedules: [WorkSchedule]
     @AppStorage(AppStorageKeys.monthlySalary) private var monthlySalary: Double = 0
     @State private var showingAddSheet = false
+    @State private var editingSchedule: WorkSchedule?
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
                     ForEach(schedules) { schedule in
-                        Text("\(WorkTimeCalculator.formatMinute(schedule.startMinutes)) - \(WorkTimeCalculator.formatMinute(schedule.endMinutes))")
+                        Button {
+                            editingSchedule = schedule
+                        } label: {
+                            HStack {
+                                Text("\(WorkTimeCalculator.formatMinute(schedule.startMinutes)) - \(WorkTimeCalculator.formatMinute(schedule.endMinutes))")
+                                Spacer()
+                                Image(systemName: "pencil")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .foregroundStyle(.primary)
                     }
                     .onDelete(perform: deleteSchedules)
 
@@ -26,7 +38,7 @@ struct SettingsView: View {
                 } header: {
                     Text("工作时段")
                 } footer: {
-                    Text("可添加多个时段,如 08:00-11:30、13:00-17:00。休息日(周六、周日)不计入。修改后立即生效。")
+                    Text("点击时段可编辑,左滑可删除。休息日(周六、周日)不计入。修改后立即生效。")
                 }
 
                 Section {
@@ -37,6 +49,9 @@ struct SettingsView: View {
                 } footer: {
                     Text("用于计算带薪收益:时薪 = 月薪 ÷ 21.75 ÷ 每日工作小时数。不填则收益显示为 0。")
                 }
+            }
+            .sheet(item: $editingSchedule) { schedule in
+                ScheduleSheet(schedule: schedule)
             }
             .overlay {
                 if schedules.isEmpty {
@@ -57,9 +72,9 @@ struct SettingsView: View {
                     }
                 }
             }
-            .sheet(isPresented: $showingAddSheet) {
-                AddScheduleSheet()
-            }
+        }
+        .sheet(isPresented: $showingAddSheet) {
+            ScheduleSheet(schedule: nil)
         }
     }
 
@@ -72,22 +87,43 @@ struct SettingsView: View {
     }
 }
 
-/// 添加工作时段弹窗:两个时间选择器 + 保存。
-private struct AddScheduleSheet: View {
+/// 工作时段弹窗:schedule 为 nil 时是新增,否则是编辑(预填原值,支持删除)。
+private struct ScheduleSheet: View {
+    let schedule: WorkSchedule?
+
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(TimerService.self) private var timerService
 
-    @State private var startTime = Calendar.current.date(from: DateComponents(hour: 9, minute: 0)) ?? .now
-    @State private var endTime = Calendar.current.date(from: DateComponents(hour: 18, minute: 0)) ?? .now
+    @State private var startTime: Date
+    @State private var endTime: Date
+    @State private var showingDeleteConfirm = false
+
+    init(schedule: WorkSchedule?) {
+        self.schedule = schedule
+        let startMinute = schedule?.startMinutes ?? 9 * 60   // 新增默认 09:00
+        let endMinute = schedule?.endMinutes ?? 18 * 60      // 新增默认 18:00
+        _startTime = State(initialValue: Self.timeDate(minute: startMinute))
+        _endTime = State(initialValue: Self.timeDate(minute: endMinute))
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 DatePicker("上班", selection: $startTime, displayedComponents: .hourAndMinute)
                 DatePicker("下班", selection: $endTime, displayedComponents: .hourAndMinute)
+
+                if schedule != nil {
+                    Section {
+                        Button(role: .destructive) {
+                            showingDeleteConfirm = true
+                        } label: {
+                            Text("删除该时段")
+                        }
+                    }
+                }
             }
-            .navigationTitle("添加时段")
+            .navigationTitle(schedule == nil ? "添加时段" : "编辑时段")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -98,6 +134,10 @@ private struct AddScheduleSheet: View {
                         .disabled(endMinute <= startMinute)
                 }
             }
+            .confirmationDialog("确定删除该时段?", isPresented: $showingDeleteConfirm, titleVisibility: .visible) {
+                Button("删除", role: .destructive) { delete() }
+                Button("取消", role: .cancel) {}
+            }
         }
     }
 
@@ -105,10 +145,30 @@ private struct AddScheduleSheet: View {
     private var endMinute: Int { WorkTimeCalculator.minuteOfDay(for: endTime) }
 
     private func save() {
-        let schedule = WorkSchedule(startMinutes: startMinute, endMinutes: endMinute)
-        modelContext.insert(schedule)
+        if let schedule {
+            schedule.startMinutes = startMinute
+            schedule.endMinutes = endMinute
+        } else {
+            let newSchedule = WorkSchedule(startMinutes: startMinute, endMinutes: endMinute)
+            modelContext.insert(newSchedule)
+        }
         try? modelContext.save()
         timerService.refreshSchedules()
         dismiss()
+    }
+
+    private func delete() {
+        // 先收起弹窗再删除,避免弹窗收起动画期间访问已删除的对象。
+        dismiss()
+        if let schedule {
+            modelContext.delete(schedule)
+            try? modelContext.save()
+            timerService.refreshSchedules()
+        }
+    }
+
+    /// 把「当天第几分钟」转成今天的 Date,供 DatePicker 显示。
+    private static func timeDate(minute: Int) -> Date {
+        Calendar.current.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: .now) ?? .now
     }
 }
