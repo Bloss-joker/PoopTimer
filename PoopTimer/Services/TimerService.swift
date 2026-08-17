@@ -26,6 +26,11 @@ struct StopResult: Identifiable, Equatable {
 @MainActor
 @Observable
 final class TimerService {
+    // MARK: - 常量
+
+    /// 误触保护:实际时长少于该值的记录视为误操作(如快速连点开拉/结束),不保存。
+    static let minimumRecordDuration: TimeInterval = 5
+
     // MARK: - 对外状态(供视图观察)
 
     private(set) var state: PoopTimerState = .idle
@@ -41,6 +46,9 @@ final class TimerService {
 
     /// 最近一次停止的结果(用于结果卡片弹窗)。由 @Bindable 绑定 sheet,关闭时置 nil。
     var lastResult: StopResult?
+
+    /// 最近一次因时长过短被丢弃的提示文案,nil 表示无。
+    private(set) var lastDiscardNotice: String?
 
     // MARK: - 私有
 
@@ -92,6 +100,7 @@ final class TimerService {
     func start() {
         guard !isRunning else { return }
         refreshSchedules()
+        lastDiscardNotice = nil
         let startDate = Date()
         state = .running(startDate: startDate)
         // 持久化:App 被杀后靠这个字段恢复(见 recoverIfNeeded)。
@@ -108,9 +117,20 @@ final class TimerService {
         refreshSchedules() // 停止时重新读取,防止设置被改后算旧账
         let endDate = Date()
         let actual = endDate.timeIntervalSince(startDate)
+        // 误触保护:快速连点开拉/结束不生成记录
+        guard actual >= Self.minimumRecordDuration else {
+            discardTooShort()
+            return
+        }
         let effective = WorkTimeCalculator.effectiveDuration(from: startDate, to: endDate, schedules: workSchedules)
         saveRecord(startDate: startDate, endDate: endDate, actual: actual, effective: effective)
         teardown()
+    }
+
+    /// 时长过短:清理全部状态并提示,不保存记录。
+    private func discardTooShort() {
+        teardown()
+        lastDiscardNotice = "时长不足 \(Int(Self.minimumRecordDuration)) 秒,本次未记录"
     }
 
     // MARK: - 恢复(文档 7.3)
@@ -149,6 +169,11 @@ final class TimerService {
     /// 恢复场景的补算结算:保存记录并清理状态(此时 ticker 尚未启动,teardown 内 invalidate 为无害空操作)。
     private func finalizeRecovered(startDate: Date, endDate: Date) {
         let actual = max(0, endDate.timeIntervalSince(startDate))
+        // 补算结果过短(如跨天无时段结算的 0 时长)同样按误触处理,不落库
+        guard actual >= Self.minimumRecordDuration else {
+            discardTooShort()
+            return
+        }
         let effective = WorkTimeCalculator.effectiveDuration(from: startDate, to: endDate, schedules: workSchedules)
         saveRecord(startDate: startDate, endDate: endDate, actual: actual, effective: effective)
         teardown()

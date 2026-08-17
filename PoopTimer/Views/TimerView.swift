@@ -77,6 +77,11 @@ struct TimerView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
+            if let notice = timer.lastDiscardNotice {
+                Text(notice)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
         }
     }
 
