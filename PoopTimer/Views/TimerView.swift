@@ -71,9 +71,9 @@ struct TimerView: View {
             }
             .buttonStyle(.plain)
 
-            if let actual = timer.lastSavedActualMinutes,
-               let effective = timer.lastSavedEffectiveMinutes {
-                Text("上次:实际 \(actual) 分钟 · 带薪 \(effective) 分钟")
+            if let actual = timer.lastSavedActualDuration,
+               let effective = timer.lastSavedEffectiveDuration {
+                Text("上次:实际 \(DurationFormat.string(from: actual)) · 带薪 \(DurationFormat.string(from: effective))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

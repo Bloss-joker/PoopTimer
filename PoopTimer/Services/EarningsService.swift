@@ -9,8 +9,9 @@ enum EarningsService {
         return monthlySalary / 21.75 / (Double(dailyWorkMinutes) / 60.0)
     }
 
-    /// 收益 = 有效时长(小时) × 时薪。
+    /// 收益 = 有效分钟数 ÷ 60 × 时薪。**按分钟计算,秒数不计入收益**(与时长显示口径区分)。
     static func earnings(effectiveDuration: TimeInterval, monthlySalary: Double, dailyWorkMinutes: Int) -> Double {
-        effectiveDuration / 3600.0 * hourlyRate(monthlySalary: monthlySalary, dailyWorkMinutes: dailyWorkMinutes)
+        let minutes = (effectiveDuration / 60).rounded()
+        return minutes / 60.0 * hourlyRate(monthlySalary: monthlySalary, dailyWorkMinutes: dailyWorkMinutes)
     }
 }

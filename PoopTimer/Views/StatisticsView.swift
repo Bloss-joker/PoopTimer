@@ -16,6 +16,7 @@ struct StatisticsView: View {
     @AppStorage(AppStorageKeys.monthlySalary) private var monthlySalary: Double = 0
     @State private var period: Period = .week
     @State private var selectedDate: Date?
+    @State private var editingRecord: PoopRecord?
 
     var body: some View {
         NavigationStack {
@@ -30,10 +31,10 @@ struct StatisticsView: View {
                 }
 
                 Section("概览") {
-                    LabeledContent("总带薪时长", value: formatMinutes(summary.totalEffective))
+                    LabeledContent("总带薪时长", value: DurationFormat.string(from: summary.totalEffective))
                     LabeledContent("总次数", value: "\(summary.count) 次")
-                    LabeledContent("平均时长", value: formatMinutes(summary.averageEffective))
-                    LabeledContent("最长一次", value: formatMinutes(summary.maxEffective))
+                    LabeledContent("平均时长", value: DurationFormat.string(from: summary.averageEffective))
+                    LabeledContent("最长一次", value: DurationFormat.string(from: summary.maxEffective))
                     LabeledContent("总收益", value: String(format: "%.2f 元", summary.totalEarnings))
                 }
 
@@ -51,20 +52,32 @@ struct StatisticsView: View {
                     }
                 }
 
-                Section("全部记录") {
+                Section {
                     if records.isEmpty {
                         Text("暂无记录,快去拉一泡吧")
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(records) { record in
-                            recordRow(record)
+                            Button {
+                                editingRecord = record
+                            } label: {
+                                recordRow(record)
+                            }
+                            .foregroundStyle(.primary)
                         }
                     }
+                } header: {
+                    Text("全部记录")
+                } footer: {
+                    Text("点击记录可修正实际时长(不支持删除)。")
                 }
             }
             .navigationTitle("统计")
             .onChange(of: period) {
                 selectedDate = nil // 切换周/月后清空选中,避免旧日期残留
+            }
+            .sheet(item: $editingRecord) { record in
+                RecordEditSheet(record: record)
             }
         }
     }
@@ -154,17 +167,13 @@ struct StatisticsView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
-                Text("带薪 \(Int((record.effectiveDuration / 60).rounded())) 分钟")
+                Text("带薪 \(DurationFormat.string(from: record.effectiveDuration))")
                     .font(.subheadline)
-                Text("实际 \(Int((record.actualDuration / 60).rounded())) 分钟")
+                Text("实际 \(DurationFormat.string(from: record.actualDuration))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
-    }
-
-    private func formatMinutes(_ seconds: TimeInterval) -> String {
-        "\(Int((seconds / 60).rounded())) 分钟"
     }
 
     private static let dateFormatter: DateFormatter = {
