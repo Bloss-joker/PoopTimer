@@ -42,7 +42,7 @@ struct SettingsView: View {
                 } header: {
                     Text("工作时段")
                 } footer: {
-                    Text("点击时段可编辑,左滑可删除。休息日(周六、周日)不计入。修改后立即生效。")
+                    Text("点击时段可编辑,左滑可删除。时段之间不允许重叠。休息日(周六、周日)不计入。修改后立即生效。")
                 }
 
                 Section {
@@ -149,6 +149,7 @@ private struct ScheduleSheet: View {
     @State private var startTime: Date
     @State private var endTime: Date
     @State private var showingDeleteConfirm = false
+    @State private var showingOverlapAlert = false
 
     init(schedule: WorkSchedule?) {
         self.schedule = schedule
@@ -189,6 +190,11 @@ private struct ScheduleSheet: View {
                 Button("删除", role: .destructive) { delete() }
                 Button("取消", role: .cancel) {}
             }
+            .alert("时段与已有时段重叠", isPresented: $showingOverlapAlert) {
+                Button("知道了", role: .cancel) {}
+            } message: {
+                Text("请调整时间,或先删除重叠的时段。相邻时段(如 08:00-12:00 与 12:00-13:00)可以保存。")
+            }
         }
     }
 
@@ -196,6 +202,17 @@ private struct ScheduleSheet: View {
     private var endMinute: Int { WorkTimeCalculator.minuteOfDay(for: endTime) }
 
     private func save() {
+        // 不允许与已有时段重叠(编辑时排除自身)
+        let existing = (try? modelContext.fetch(FetchDescriptor<WorkSchedule>())) ?? []
+        let hasOverlap = existing.contains { slot in
+            slot.id != schedule?.id
+                && WorkTimeCalculator.rangesOverlap(startMinute, endMinute, slot.startMinutes, slot.endMinutes)
+        }
+        if hasOverlap {
+            showingOverlapAlert = true
+            return
+        }
+
         if let schedule {
             schedule.startMinutes = startMinute
             schedule.endMinutes = endMinute

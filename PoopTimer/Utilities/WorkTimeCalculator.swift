@@ -14,11 +14,32 @@ enum WorkTimeCalculator {
         let endMinute = minuteOfDay(for: endDate)
         guard endMinute > startMinute else { return 0 }
 
-        // 与每个时段求重叠,自然实现「下班截断」:超出最大下班时间的部分不会计入。
-        let overlapMinutes = schedules.reduce(0) { partial, slot in
-            partial + max(0, min(endMinute, slot.endMinutes) - max(startMinute, slot.startMinutes))
+        // 先合并重叠时段,再求重叠总和:兼容修复前产生的重叠数据,也自然实现「下班截断」
+        // (超出最大下班时间的部分不会计入)。
+        let overlapMinutes = mergeSlots(schedules).reduce(0) { partial, slot in
+            partial + max(0, min(endMinute, slot.end) - max(startMinute, slot.start))
         }
         return TimeInterval(overlapMinutes * 60)
+    }
+
+    /// 两个时段是否重叠(端点相接不算重叠,如 08:00-12:00 与 12:00-13:00 合法)。
+    static func rangesOverlap(_ s1: Int, _ e1: Int, _ s2: Int, _ e2: Int) -> Bool {
+        s1 < e2 && s2 < e1
+    }
+
+    /// 按时段开始时间排序,合并重叠与相接的时段。
+    /// 用于有效时长计算与每日工作分钟数(收益分母),保证重叠数据不会被重复计算。
+    static func mergeSlots(_ schedules: [WorkSchedule]) -> [(start: Int, end: Int)] {
+        let sorted = schedules.map { (start: $0.startMinutes, end: $0.endMinutes) }.sorted { $0.start < $1.start }
+        var merged: [(start: Int, end: Int)] = []
+        for slot in sorted {
+            if let last = merged.last, slot.start <= last.end {
+                merged[merged.count - 1] = (last.start, max(last.end, slot.end))
+            } else {
+                merged.append(slot)
+            }
+        }
+        return merged
     }
 
     /// 某时刻是否落在任一工作时段内(用于主页提示)。

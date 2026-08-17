@@ -133,7 +133,11 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         // 5. 过滤已过去的时间点(留 60 秒余量,避免恰好卡在整点时立即触发)
         fireDates = fireDates.filter { $0.timeIntervalSince(now) > 60 }
 
-        // 6. 逐个调度。identifier 按整点命名:同一整点重复调度会覆盖而不是堆叠。
+        // 6. 落库前再校验一次:本方法是异步的,与「开始计时取消提醒」「当天首拉结束取消提醒」
+        // 存在竞态——若此刻已进入计时或当天已有记录,放弃调度,防止已取消的提醒复活。
+        guard timerService?.isRunning != true, !hasRecordToday(calendar: calendar) else { return }
+
+        // 7. 逐个调度。identifier 按整点命名:同一整点重复调度会覆盖而不是堆叠。
         for fire in fireDates {
             let content = UNMutableNotificationContent()
             content.title = "是否开拉?"

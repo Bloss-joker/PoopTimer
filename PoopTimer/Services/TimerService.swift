@@ -89,8 +89,9 @@ final class TimerService {
     }
 
     /// 每日工作总分钟数 = 所有工作时段时长之和(用于收益计算,文档 2.7)。
+    /// 先合并重叠时段再求和,防止历史重叠数据抬高时薪分母。
     var dailyWorkMinutes: Int {
-        workSchedules.reduce(0) { $0 + ($1.endMinutes - $1.startMinutes) }
+        WorkTimeCalculator.mergeSlots(workSchedules).reduce(0) { $0 + ($1.end - $1.start) }
     }
 
     // MARK: - 工作时段
