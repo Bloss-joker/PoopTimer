@@ -15,6 +15,7 @@ struct StatisticsView: View {
     @Query(sort: \PoopRecord.startDate, order: .reverse) private var records: [PoopRecord]
     @AppStorage(AppStorageKeys.monthlySalary) private var monthlySalary: Double = 0
     @State private var period: Period = .week
+    @State private var selectedDate: Date?
 
     var body: some View {
         NavigationStack {
@@ -39,6 +40,15 @@ struct StatisticsView: View {
                 Section("每日带薪时长(分钟)") {
                     chart
                         .frame(height: 200)
+                    if let item = selectedBar {
+                        Text("\(Self.dateFormatter.string(from: item.date)):\(item.minutes) 分钟")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("点击柱子查看当天时长")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                    }
                 }
 
                 Section("全部记录") {
@@ -53,6 +63,9 @@ struct StatisticsView: View {
                 }
             }
             .navigationTitle("统计")
+            .onChange(of: period) {
+                selectedDate = nil // 切换周/月后清空选中,避免旧日期残留
+            }
         }
     }
 
@@ -77,19 +90,42 @@ struct StatisticsView: View {
     // MARK: - 柱状图
 
     private var chart: some View {
-        Chart(chartData) { item in
-            BarMark(
-                x: .value("日期", item.date, unit: .day),
-                y: .value("分钟", item.minutes)
-            )
-            .foregroundStyle(.brown.gradient)
+        Chart {
+            ForEach(chartData) { item in
+                BarMark(
+                    x: .value("日期", item.date, unit: .day),
+                    y: .value("分钟", item.minutes)
+                )
+                .foregroundStyle(.brown.gradient)
+            }
+
+            // 选中柱子:辅助线 + 顶部气泡显示具体时长
+            if let item = selectedBar {
+                RuleMark(x: .value("选中", item.date, unit: .day))
+                    .foregroundStyle(.gray.opacity(0.35))
+                    .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        Text("\(item.minutes) 分钟")
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                    }
+            }
         }
+        .chartXSelection(value: $selectedDate)
         .chartXAxis {
             AxisMarks(values: .stride(by: .day, count: period == .week ? 1 : 4)) { _ in
                 AxisGridLine()
                 AxisValueLabel(format: .dateTime.day(), centered: false)
             }
         }
+    }
+
+    /// 当前选中的柱子(把点击位置归一化到当天 0 点再匹配,因为 chartXSelection 返回的是当天的任意时刻)。
+    private var selectedBar: DayBar? {
+        guard let selectedDate else { return nil }
+        let day = Calendar.current.startOfDay(for: selectedDate)
+        return chartData.first { $0.date == day }
     }
 
     private var chartData: [DayBar] {
