@@ -1,0 +1,83 @@
+import Foundation
+import SwiftUI
+
+struct TimerView: View {
+    @Environment(TimerService.self) private var timer
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 40) {
+                Spacer()
+
+                if timer.isRunning {
+                    runningView
+                } else {
+                    idleView
+                }
+
+                Spacer()
+            }
+            .padding()
+            .navigationTitle("带薪拉屎")
+        }
+    }
+
+    // MARK: - 计时中
+
+    private var runningView: some View {
+        VStack(spacing: 16) {
+            Text("带薪拉屎中")
+                .font(.headline)
+                .foregroundStyle(.secondary)
+            Text(formatElapsed(timer.elapsed))
+                .font(.system(size: 56, weight: .bold, design: .rounded))
+                .monospacedDigit()
+            Text("完成后点击下方「结束」(里程碑 6 加入自动停止)")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+            Button(role: .destructive) {
+                timer.stop()
+            } label: {
+                Text("结束")
+                    .font(.title2.bold())
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+            }
+            .buttonStyle(.borderedProminent)
+        }
+    }
+
+    // MARK: - 未计时
+
+    private var idleView: some View {
+        VStack(spacing: 16) {
+            Button {
+                timer.start()
+            } label: {
+                Text("开拉")
+                    .font(.system(size: 34, weight: .bold))
+                    .frame(width: 180, height: 180)
+                    .background(Circle().fill(.brown.gradient))
+                    .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+
+            if let minutes = timer.lastSavedMinutes {
+                Text("上次:\(minutes) 分钟")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func formatElapsed(_ interval: TimeInterval) -> String {
+        let total = Int(interval)
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        let seconds = total % 60
+        if hours > 0 {
+            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
+        }
+        return String(format: "%02d:%02d", minutes, seconds)
+    }
+}
