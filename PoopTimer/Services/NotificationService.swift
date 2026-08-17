@@ -28,6 +28,9 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     private let modelContext: ModelContext
     /// 由 App 装配;weak 避免与 TimerService 互相强引用。
     weak var timerService: TimerService?
+    /// 日期变化观察者 token。持有它使观察者保持注册;token 释放时系统自动注销该 block 观察者(iOS 9+),
+    /// 且闭包捕获的是 weak self 无循环引用,因此不需要(也不能)写 deinit 手动注销——
+    /// @MainActor 类的 deinit 是非隔离上下文,访问此属性会编译报错。
     private var dayChangeObserver: NSObjectProtocol?
 
     init(modelContext: ModelContext) {
@@ -46,12 +49,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             Task { @MainActor in
                 await self?.scheduleTodayHourlyReminders()
             }
-        }
-    }
-
-    deinit {
-        if let dayChangeObserver {
-            NotificationCenter.default.removeObserver(dayChangeObserver)
         }
     }
 
@@ -89,9 +86,13 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
     /// 取消今天剩余的整点提醒(开始计时后、当天已拉过后调用)。
     func cancelTodayReminders() {
-        center.getPendingNotificationRequests { [center] requests in
-            let ids = requests.map(\.identifier).filter { $0.hasPrefix(Self.reminderIdentifierPrefix) }
-            center.removePendingNotificationRequests(withIdentifiers: ids)
+        // 回调是 @Sendable 闭包,可能在任意线程执行:
+        // 1) 静态属性受 @MainActor 隔离,先在主线程上下文取出(String 是 Sendable);
+        // 2) 不捕获 center(非 Sendable),在回调内重新获取线程安全的单例。
+        let prefix = Self.reminderIdentifierPrefix
+        UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
+            let ids = requests.map(\.identifier).filter { $0.hasPrefix(prefix) }
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
         }
     }
 
