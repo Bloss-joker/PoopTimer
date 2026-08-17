@@ -41,8 +41,10 @@ final class MotionService {
         walkingStart = nil
     }
 
-    /// 回前台时调用(文档 7.2.3):先查最近 30 秒活动状态,
-    /// 若正处于步行/跑步则立即触发停止(补算),否则继续实时监测。
+    /// 回前台时调用(文档 7.2.3):先查最近 30 秒活动状态。
+    /// 若正处于步行/跑步,不立即停止(解锁瞬间的短暂走动可能误触发),
+    /// 而是把步行视为已开始、继续实时监测,由 3 秒连续步行阈值判定;
+    /// 若用户已经坐下,则无法补算,靠超时提醒/手动停止兜底。
     func checkOnForeground() {
         refreshAuthorization()
         guard isAvailable else { return }
@@ -54,11 +56,11 @@ final class MotionService {
             Task { @MainActor in
                 guard let self else { return }
                 if let latest = activities?.last, latest.walking || latest.running {
-                    self.walkingStart = nil
-                    self.onWalkThresholdReached?()
-                } else {
-                    self.startMonitoring()
+                    // 已知正在步行:预置起点,后续持续步行达到阈值即停止;
+                    // 若坐下(静止更新)则起点被重置,不停止。
+                    self.walkingStart = Date()
                 }
+                self.startMonitoring()
             }
         }
     }
