@@ -8,7 +8,7 @@ struct PoopTimerApp: App {
 
     init() {
         do {
-            container = try ModelContainer(for: PoopRecord.self)
+            container = try ModelContainer(for: PoopRecord.self, WorkSchedule.self)
         } catch {
             // 数据库初始化失败属于严重错误,直接暴露,便于早期发现。
             fatalError("无法初始化数据库: \(error)")

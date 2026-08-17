@@ -16,9 +16,10 @@ struct RootTabView: View {
 
 #Preview {
     let container = try! ModelContainer(
-        for: PoopRecord.self,
+        for: PoopRecord.self, WorkSchedule.self,
         configurations: ModelConfiguration(isStoredInMemoryOnly: true)
     )
     return RootTabView()
         .environment(TimerService(modelContext: container.mainContext))
+        .modelContainer(container)
 }

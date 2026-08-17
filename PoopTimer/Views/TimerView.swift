@@ -32,9 +32,14 @@ struct TimerView: View {
             Text(formatElapsed(timer.elapsed))
                 .font(.system(size: 56, weight: .bold, design: .rounded))
                 .monospacedDigit()
-            Text("完成后点击下方「结束」(里程碑 6 加入自动停止)")
+            Text("完成后点击下方「结束」;跨越下班时间将自动停止")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
+            if !timer.isInWorkHours {
+                Label("当前不在工作时段,本次不计入带薪时长", systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
             Button(role: .destructive) {
                 timer.stop()
             } label: {
@@ -62,8 +67,9 @@ struct TimerView: View {
             }
             .buttonStyle(.plain)
 
-            if let minutes = timer.lastSavedMinutes {
-                Text("上次:\(minutes) 分钟")
+            if let actual = timer.lastSavedActualMinutes,
+               let effective = timer.lastSavedEffectiveMinutes {
+                Text("上次:实际 \(actual) 分钟 · 带薪 \(effective) 分钟")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
