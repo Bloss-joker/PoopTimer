@@ -47,7 +47,10 @@ enum StatisticsService {
         dailyWorkMinutes: Int,
         calendar: Calendar = .current
     ) -> StatisticsSummary {
-        let filtered = records.filter { $0.startDate >= range.start && $0.startDate < range.end }
+        // 超时不计入的记录(超过 60 分钟)排除在统计之外
+        let filtered = records.filter {
+            $0.startDate >= range.start && $0.startDate < range.end && !$0.isOvertimeExcluded
+        }
         let total = filtered.reduce(0) { $0 + $1.effectiveDuration }
         let count = filtered.count
         let average = count > 0 ? total / Double(count) : 0

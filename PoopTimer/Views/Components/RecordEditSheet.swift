@@ -42,6 +42,12 @@ struct RecordEditSheet: View {
                         LabeledContent("结束时间", value: Self.timeFormatter.string(from: newEndDate))
                         LabeledContent("实际时长", value: DurationFormat.string(from: minutes * 60))
                         LabeledContent("带薪时长", value: DurationFormat.string(from: newEffectiveDuration))
+                        if willBeExcluded {
+                            LabeledContent("注意") {
+                                Text("超过 60 分钟,不计入统计")
+                                    .foregroundStyle(.orange)
+                            }
+                        }
                     }
                 }
             }
@@ -76,10 +82,17 @@ struct RecordEditSheet: View {
         return WorkTimeCalculator.effectiveDuration(from: record.startDate, to: newEndDate, schedules: schedules)
     }
 
+    /// 修正后是否超过 60 分钟上限(超时不计入)。
+    private var willBeExcluded: Bool {
+        minutes * 60 > TimerService.maximumRecordDuration
+    }
+
     private func save() {
         record.actualDuration = minutes * 60
         record.endDate = newEndDate
         record.effectiveDuration = newEffectiveDuration
+        // 修正后重新判定超时标记:改回 60 分钟内自动恢复计入统计
+        record.isOvertimeExcluded = willBeExcluded
         try? modelContext.save()
         dismiss()
     }

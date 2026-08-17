@@ -18,6 +18,12 @@ struct ResultCardView: View {
                     resultRow("带薪时长", DurationFormat.string(from: result.effectiveDuration))
                     resultRow("本次收益", String(format: "%.2f 元", result.earnings))
                     resultRow("对比上次", comparisonText)
+
+                    if result.isExcludedFromStats {
+                        Label("本次超过 60 分钟,不计入统计与收益", systemImage: "exclamationmark.triangle")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
                 }
                 .padding(.horizontal)
 

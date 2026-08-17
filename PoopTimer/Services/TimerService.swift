@@ -19,8 +19,10 @@ struct StopResult: Identifiable, Equatable {
     let effectiveDuration: TimeInterval
     /// 上一次记录的有效带薪时长(秒),nil 表示首拉。
     let previousEffectiveDuration: TimeInterval?
-    /// 本次收益(元)。收益按分钟计算,秒数不计入。
+    /// 本次收益(元)。收益按分钟计算,秒数不计入;超时记录为 0。
     let earnings: Double
+    /// 是否超过 60 分钟上限:true 时不计入统计与收益(记录仍保留在历史中)。
+    let isExcludedFromStats: Bool
 }
 
 @MainActor
@@ -30,6 +32,10 @@ final class TimerService {
 
     /// 误触保护:实际时长少于该值的记录视为误操作(如快速连点开拉/结束),不保存。
     static let minimumRecordDuration: TimeInterval = 5
+
+    /// 时长上限:实际时长超过 60 分钟的记录保留但标记「超时不计入」,
+    /// 统计总时长、带薪收益、与上次对比均排除(典型场景:忘记点结束)。
+    static let maximumRecordDuration: TimeInterval = 60 * 60
 
     // MARK: - 对外状态(供视图观察)
 
@@ -122,8 +128,10 @@ final class TimerService {
             discardTooShort()
             return
         }
+        // 超过 60 分钟:保存但标记「不计入统计与收益」
+        let isExcluded = actual > Self.maximumRecordDuration
         let effective = WorkTimeCalculator.effectiveDuration(from: startDate, to: endDate, schedules: workSchedules)
-        saveRecord(startDate: startDate, endDate: endDate, actual: actual, effective: effective)
+        saveRecord(startDate: startDate, endDate: endDate, actual: actual, effective: effective, isExcluded: isExcluded)
         teardown()
     }
 
@@ -174,8 +182,10 @@ final class TimerService {
             discardTooShort()
             return
         }
+        // 补算结果超时同样标记「不计入」
+        let isExcluded = actual > Self.maximumRecordDuration
         let effective = WorkTimeCalculator.effectiveDuration(from: startDate, to: endDate, schedules: workSchedules)
-        saveRecord(startDate: startDate, endDate: endDate, actual: actual, effective: effective)
+        saveRecord(startDate: startDate, endDate: endDate, actual: actual, effective: effective, isExcluded: isExcluded)
         teardown()
     }
 
@@ -220,22 +230,24 @@ final class TimerService {
         motionService.stopMonitoring()
     }
 
-    private func saveRecord(startDate: Date, endDate: Date, actual: TimeInterval, effective: TimeInterval) {
+    private func saveRecord(startDate: Date, endDate: Date, actual: TimeInterval, effective: TimeInterval, isExcluded: Bool) {
         let previousEffective = previousEffectiveDuration(before: startDate)
         let record = PoopRecord(
             startDate: startDate,
             endDate: endDate,
             actualDuration: actual,
-            effectiveDuration: effective
+            effectiveDuration: effective,
+            isOvertimeExcluded: isExcluded
         )
         modelContext.insert(record)
         do {
             try modelContext.save()
             lastSavedActualDuration = actual
             lastSavedEffectiveDuration = effective
-            // 结果卡片数据:收益按当前月薪与工作时段实时计算(不入库,月薪改了历史收益也跟着变)。
+            // 结果卡片数据:收益按当前月薪与工作时段实时计算(不入库,月薪改了历史收益也跟着变);
+            // 超时记录的收益为 0,不计入统计。
             let salary = defaults.double(forKey: AppStorageKeys.monthlySalary)
-            let earnings = EarningsService.earnings(
+            let earnings = isExcluded ? 0 : EarningsService.earnings(
                 effectiveDuration: effective,
                 monthlySalary: salary,
                 dailyWorkMinutes: dailyWorkMinutes
@@ -246,7 +258,8 @@ final class TimerService {
                 actualDuration: actual,
                 effectiveDuration: effective,
                 previousEffectiveDuration: previousEffective,
-                earnings: earnings
+                earnings: earnings,
+                isExcludedFromStats: isExcluded
             )
         } catch {
             // 保存失败不崩溃,打印日志便于排查;记录仍在上下文中,下次保存会重试。
@@ -255,11 +268,11 @@ final class TimerService {
     }
 
     /// 查找开始时间之前最近一条记录的有效时长(秒),无记录返回 nil(首拉)。
-    /// 注意:必须在插入新记录之前调用。
+    /// 超时不计入的记录不参与对比;必须在插入新记录之前调用。
     private func previousEffectiveDuration(before startDate: Date) -> TimeInterval? {
         let descriptor = FetchDescriptor<PoopRecord>(sortBy: [SortDescriptor(\.endDate, order: .reverse)])
         let records = (try? modelContext.fetch(descriptor)) ?? []
-        guard let last = records.first(where: { $0.endDate <= startDate }) else { return nil }
+        guard let last = records.first(where: { $0.endDate <= startDate && !$0.isOvertimeExcluded }) else { return nil }
         return last.effectiveDuration
     }
 }

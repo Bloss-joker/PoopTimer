@@ -167,6 +167,11 @@ struct StatisticsView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
+                if record.isOvertimeExcluded {
+                    Text("超时不计入")
+                        .font(.caption2.bold())
+                        .foregroundStyle(.orange)
+                }
                 Text("带薪 \(DurationFormat.string(from: record.effectiveDuration))")
                     .font(.subheadline)
                 Text("实际 \(DurationFormat.string(from: record.actualDuration))")

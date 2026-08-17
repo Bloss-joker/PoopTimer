@@ -11,6 +11,8 @@ final class PoopRecord {
     var actualDuration: TimeInterval
     /// 有效带薪时长(秒)。里程碑 1 暂等于实际时长,里程碑 2 按工作时段截断。
     var effectiveDuration: TimeInterval
+    /// 超过 60 分钟上限:记录保留但标记「超时不计入」,统计/收益/上次对比均排除。
+    var isOvertimeExcluded: Bool
     /// 记录创建时间
     var createdAt: Date
 
@@ -20,6 +22,7 @@ final class PoopRecord {
         endDate: Date,
         actualDuration: TimeInterval,
         effectiveDuration: TimeInterval,
+        isOvertimeExcluded: Bool = false,
         createdAt: Date = .now
     ) {
         self.id = id
@@ -27,6 +30,7 @@ final class PoopRecord {
         self.endDate = endDate
         self.actualDuration = actualDuration
         self.effectiveDuration = effectiveDuration
+        self.isOvertimeExcluded = isOvertimeExcluded
         self.createdAt = createdAt
     }
 }
