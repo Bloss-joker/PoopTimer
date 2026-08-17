@@ -1,15 +1,154 @@
+import Charts
+import Foundation
+import SwiftData
 import SwiftUI
 
-/// 统计页占位。里程碑 3 加入记录列表,里程碑 4 加入周/月统计与柱状图。
+/// 统计页(里程碑 3-4):周/月统计 + 每日柱状图 + 收益 + 全部记录列表。
 struct StatisticsView: View {
+    private enum Period: String, CaseIterable, Identifiable {
+        case week = "周"
+        case month = "月"
+        var id: String { rawValue }
+    }
+
+    @Environment(TimerService.self) private var timerService
+    @Query(sort: \PoopRecord.startDate, order: .reverse) private var records: [PoopRecord]
+    @AppStorage(AppStorageKeys.monthlySalary) private var monthlySalary: Double = 0
+    @State private var period: Period = .week
+
     var body: some View {
         NavigationStack {
-            ContentUnavailableView(
-                "统计功能开发中",
-                systemImage: "chart.bar",
-                description: Text("里程碑 3 加入记录列表\n里程碑 4 加入周/月统计与图表")
-            )
+            List {
+                Section {
+                    Picker("周期", selection: $period) {
+                        ForEach(Period.allCases) { period in
+                            Text(period.rawValue).tag(period)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                }
+
+                Section("概览") {
+                    LabeledContent("总带薪时长", value: formatMinutes(summary.totalEffective))
+                    LabeledContent("总次数", value: "\(summary.count) 次")
+                    LabeledContent("平均时长", value: formatMinutes(summary.averageEffective))
+                    LabeledContent("最长一次", value: formatMinutes(summary.maxEffective))
+                    LabeledContent("总收益", value: String(format: "%.2f 元", summary.totalEarnings))
+                }
+
+                Section("每日带薪时长(分钟)") {
+                    chart
+                        .frame(height: 200)
+                }
+
+                Section("全部记录") {
+                    if records.isEmpty {
+                        Text("暂无记录,快去拉一泡吧")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(records) { record in
+                            recordRow(record)
+                        }
+                    }
+                }
+            }
             .navigationTitle("统计")
         }
     }
+
+    // MARK: - 周期与聚合
+
+    private var range: DateRange {
+        switch period {
+        case .week: return StatisticsService.weekRange(containing: .now)
+        case .month: return StatisticsService.monthRange(containing: .now)
+        }
+    }
+
+    private var summary: StatisticsSummary {
+        StatisticsService.summary(
+            records: records,
+            in: range,
+            monthlySalary: monthlySalary,
+            dailyWorkMinutes: timerService.dailyWorkMinutes
+        )
+    }
+
+    // MARK: - 柱状图
+
+    private var chart: some View {
+        Chart(chartData) { item in
+            BarMark(
+                x: .value("日期", item.date, unit: .day),
+                y: .value("分钟", item.minutes)
+            )
+            .foregroundStyle(.brown.gradient)
+        }
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .day, count: period == .week ? 1 : 4)) { _ in
+                AxisGridLine()
+                AxisValueLabel(format: .dateTime.day(), centered: false)
+            }
+        }
+    }
+
+    private var chartData: [DayBar] {
+        let calendar = Calendar.current
+        var days: [Date] = []
+        var day = calendar.startOfDay(for: range.start)
+        while day < range.end {
+            days.append(day)
+            day = calendar.date(byAdding: .day, value: 1, to: day) ?? day
+        }
+        return days.map { day in
+            DayBar(date: day, minutes: Int(((summary.dailyTotals[day] ?? 0) / 60).rounded()))
+        }
+    }
+
+    // MARK: - 记录行
+
+    private func recordRow(_ record: PoopRecord) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Self.dateFormatter.string(from: record.startDate))
+                    .font(.subheadline.weight(.medium))
+                Text("\(Self.timeFormatter.string(from: record.startDate)) - \(Self.timeFormatter.string(from: record.endDate))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 4) {
+                Text("带薪 \(Int((record.effectiveDuration / 60).rounded())) 分钟")
+                    .font(.subheadline)
+                Text("实际 \(Int((record.actualDuration / 60).rounded())) 分钟")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func formatMinutes(_ seconds: TimeInterval) -> String {
+        "\(Int((seconds / 60).rounded())) 分钟"
+    }
+
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "M月d日 EEE"
+        return formatter
+    }()
+
+    private static let timeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
+}
+
+/// 柱状图单条数据(Identifiable,供 Chart 使用)。
+private struct DayBar: Identifiable {
+    let date: Date
+    let minutes: Int
+    var id: Date { date }
 }

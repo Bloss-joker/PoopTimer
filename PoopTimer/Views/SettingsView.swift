@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(TimerService.self) private var timerService
     @Query(sort: \WorkSchedule.startMinutes) private var schedules: [WorkSchedule]
+    @AppStorage(AppStorageKeys.monthlySalary) private var monthlySalary: Double = 0
     @State private var showingAddSheet = false
 
     var body: some View {
@@ -26,6 +27,15 @@ struct SettingsView: View {
                     Text("工作时段")
                 } footer: {
                     Text("可添加多个时段,如 08:00-11:30、13:00-17:00。休息日(周六、周日)不计入。修改后立即生效。")
+                }
+
+                Section {
+                    TextField("月薪(元)", value: $monthlySalary, format: .number)
+                        .keyboardType(.decimalPad)
+                } header: {
+                    Text("月薪(可选)")
+                } footer: {
+                    Text("用于计算带薪收益:时薪 = 月薪 ÷ 21.75 ÷ 每日工作小时数。不填则收益显示为 0。")
                 }
             }
             .overlay {

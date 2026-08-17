@@ -17,6 +17,9 @@
 		CC0000000000000000000008 /* AppStorageKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000008 /* AppStorageKeys.swift */; };
 		CC0000000000000000000009 /* WorkSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000009 /* WorkSchedule.swift */; };
 		CC000000000000000000000A /* WorkTimeCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000000A /* WorkTimeCalculator.swift */; };
+		CC000000000000000000000B /* StatisticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000000B /* StatisticsService.swift */; };
+		CC000000000000000000000C /* EarningsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000000C /* EarningsService.swift */; };
+		CC000000000000000000000D /* ResultCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000000D /* ResultCardView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -31,6 +34,9 @@
 		BB0000000000000000000008 /* AppStorageKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStorageKeys.swift; sourceTree = "<group>"; };
 		BB0000000000000000000009 /* WorkSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkSchedule.swift; sourceTree = "<group>"; };
 		BB000000000000000000000A /* WorkTimeCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkTimeCalculator.swift; sourceTree = "<group>"; };
+		BB000000000000000000000B /* StatisticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatisticsService.swift; sourceTree = "<group>"; };
+		BB000000000000000000000C /* EarningsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EarningsService.swift; sourceTree = "<group>"; };
+		BB000000000000000000000D /* ResultCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultCardView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -85,6 +91,8 @@
 			isa = PBXGroup;
 			children = (
 				BB0000000000000000000003 /* TimerService.swift */,
+				BB000000000000000000000B /* StatisticsService.swift */,
+				BB000000000000000000000C /* EarningsService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -96,8 +104,17 @@
 				BB0000000000000000000005 /* TimerView.swift */,
 				BB0000000000000000000006 /* StatisticsView.swift */,
 				BB0000000000000000000007 /* SettingsView.swift */,
+				AA0000000000000000000014 /* Components */,
 			);
 			path = Views;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000014 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				BB000000000000000000000D /* ResultCardView.swift */,
+			);
+			path = Components;
 			sourceTree = "<group>";
 		};
 		AA0000000000000000000013 /* Utilities */ = {
@@ -187,6 +204,9 @@
 				CC0000000000000000000008 /* AppStorageKeys.swift in Sources */,
 				CC0000000000000000000009 /* WorkSchedule.swift in Sources */,
 				CC000000000000000000000A /* WorkTimeCalculator.swift in Sources */,
+				CC000000000000000000000B /* StatisticsService.swift in Sources */,
+				CC000000000000000000000C /* EarningsService.swift in Sources */,
+				CC000000000000000000000D /* ResultCardView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

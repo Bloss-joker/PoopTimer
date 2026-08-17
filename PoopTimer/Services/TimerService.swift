@@ -2,11 +2,24 @@ import Foundation
 import Observation
 import SwiftData
 
-/// 计时状态机。里程碑 2:工作时段截断 + 下班自动停止 + 恢复流程补算。
-/// 后续里程碑将加入:结果卡片与历史(M3)、通知(M5)、运动检测(M6)。
+/// 计时状态机。已完成:工作时段截断、下班自动停止、恢复补算(M2)、结果卡片与历史(M3)、收益(M4)。
+/// 后续里程碑将加入:本地通知(M5)、运动检测(M6)、数据修正(M7)。
 enum PoopTimerState: Equatable {
     case idle
     case running(startDate: Date)
+}
+
+/// 停止计时后的结果(文档 2.4),用于结果卡片弹窗。
+struct StopResult: Identifiable, Equatable {
+    let id = UUID()
+    let startDate: Date
+    let endDate: Date
+    let actualMinutes: Int
+    let effectiveMinutes: Int
+    /// 上一次记录的有效带薪时长(分钟),nil 表示首拉。
+    let previousEffectiveMinutes: Int?
+    /// 本次收益(元),按当前月薪与工作时段计算。
+    let earnings: Double
 }
 
 @MainActor
@@ -24,6 +37,9 @@ final class TimerService {
     /// 最近一次成功保存的记录(分钟),主页展示用。
     private(set) var lastSavedActualMinutes: Int?
     private(set) var lastSavedEffectiveMinutes: Int?
+
+    /// 最近一次停止的结果(用于结果卡片弹窗)。由 @Bindable 绑定 sheet,关闭时置 nil。
+    var lastResult: StopResult?
 
     // MARK: - 私有
 
@@ -46,6 +62,11 @@ final class TimerService {
     /// 当前是否处于工作时段内(用于主页提示)。
     var isInWorkHours: Bool {
         WorkTimeCalculator.isInWorkHours(Date(), schedules: workSchedules)
+    }
+
+    /// 每日工作总分钟数 = 所有工作时段时长之和(用于收益计算,文档 2.7)。
+    var dailyWorkMinutes: Int {
+        workSchedules.reduce(0) { $0 + ($1.endMinutes - $1.startMinutes) }
     }
 
     // MARK: - 工作时段
@@ -154,6 +175,7 @@ final class TimerService {
     }
 
     private func saveRecord(startDate: Date, endDate: Date, actual: TimeInterval, effective: TimeInterval) {
+        let previousEffective = previousEffectiveMinutes(before: startDate)
         let record = PoopRecord(
             startDate: startDate,
             endDate: endDate,
@@ -165,9 +187,33 @@ final class TimerService {
             try modelContext.save()
             lastSavedActualMinutes = Int((actual / 60).rounded())
             lastSavedEffectiveMinutes = Int((effective / 60).rounded())
+            // 结果卡片数据:收益按当前月薪与工作时段实时计算(不入库,月薪改了历史收益也跟着变)。
+            let salary = defaults.double(forKey: AppStorageKeys.monthlySalary)
+            let earnings = EarningsService.earnings(
+                effectiveDuration: effective,
+                monthlySalary: salary,
+                dailyWorkMinutes: dailyWorkMinutes
+            )
+            lastResult = StopResult(
+                startDate: startDate,
+                endDate: endDate,
+                actualMinutes: Int((actual / 60).rounded()),
+                effectiveMinutes: Int((effective / 60).rounded()),
+                previousEffectiveMinutes: previousEffective,
+                earnings: earnings
+            )
         } catch {
             // 保存失败不崩溃,打印日志便于排查;记录仍在上下文中,下次保存会重试。
             print("保存记录失败: \(error)")
         }
+    }
+
+    /// 查找开始时间之前最近一条记录的有效时长(分钟),无记录返回 nil(首拉)。
+    /// 注意:必须在插入新记录之前调用。
+    private func previousEffectiveMinutes(before startDate: Date) -> Int? {
+        let descriptor = FetchDescriptor<PoopRecord>(sortBy: [SortDescriptor(\.endDate, order: .reverse)])
+        let records = (try? modelContext.fetch(descriptor)) ?? []
+        guard let last = records.first(where: { $0.endDate <= startDate }) else { return nil }
+        return Int((last.effectiveDuration / 60).rounded())
     }
 }

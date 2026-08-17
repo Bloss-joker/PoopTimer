@@ -5,6 +5,7 @@ struct TimerView: View {
     @Environment(TimerService.self) private var timer
 
     var body: some View {
+        @Bindable var timer = timer
         NavigationStack {
             VStack(spacing: 40) {
                 Spacer()
@@ -19,6 +20,9 @@ struct TimerView: View {
             }
             .padding()
             .navigationTitle("带薪拉屎")
+        }
+        .sheet(item: $timer.lastResult) { result in
+            ResultCardView(result: result)
         }
     }
 
