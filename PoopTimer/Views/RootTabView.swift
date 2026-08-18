@@ -2,18 +2,33 @@ import SwiftData
 import SwiftUI
 
 struct RootTabView: View {
+    /// 持久库初始化失败降级为内存库时为 true,顶部显示横幅提示(文档 #7)。
+    var isUsingFallbackStore = false
+
     @Environment(\.scenePhase) private var scenePhase
     @Environment(TimerService.self) private var timerService
     @Environment(NotificationService.self) private var notificationService
 
     var body: some View {
-        TabView {
-            TimerView()
-                .tabItem { Label("计时", systemImage: "timer") }
-            StatisticsView()
-                .tabItem { Label("统计", systemImage: "chart.bar") }
-            SettingsView()
-                .tabItem { Label("设置", systemImage: "gearshape") }
+        VStack(spacing: 0) {
+            if isUsingFallbackStore {
+                Label("数据存储异常,已进入临时模式:本次记录不会保存;如持续出现请卸载重装", systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .padding(.vertical, 6)
+                    .padding(.horizontal)
+                    .frame(maxWidth: .infinity)
+                    .background(.orange.opacity(0.1))
+            }
+
+            TabView {
+                TimerView()
+                    .tabItem { Label("计时", systemImage: "timer") }
+                StatisticsView()
+                    .tabItem { Label("统计", systemImage: "chart.bar") }
+                SettingsView()
+                    .tabItem { Label("设置", systemImage: "gearshape") }
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
