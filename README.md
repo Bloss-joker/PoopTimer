@@ -57,6 +57,7 @@ iOS 17+ · SwiftUI · SwiftData
 - 运动检测必须真机测试,模拟器无运动数据
 - 运动检测不可用(设备不支持)或未授权时:计时页显示橙色提示,自动停止失效,手动停止兜底;授权后提示 1 秒内自动消失
 - 系统时间回拨/跨时区:已用时间钳制为 0 不显示负数;此时结束计时按误触(<5 秒)丢弃,不会产生负时长垃圾记录
+- 数据模型已接入 VersionedSchema 迁移框架(v1):未来给记录/时段加字段时新建 v2 schema + lightweight 迁移阶段,存量用户数据平滑升级,不会走到初始化失败
 - 回前台补算策略:解锁时若在步行,不立即停止,继续监测持续步行 3 秒才停(防解锁瞬间短暂走动误触发);若已坐下则无法补算,靠超时提醒/手动停止兜底
 - 法定节假日不识别(仅周六周日)
 - App 图标暂为默认空白图标
@@ -68,7 +69,9 @@ PoopTimer/
 ├── PoopTimerApp.swift          # App 入口:创建数据库、装配并注入服务
 ├── Models/
 │   ├── PoopRecord.swift        # 拉屎记录(SwiftData)
-│   └── WorkSchedule.swift      # 工作时段(SwiftData,分钟数存储)
+│   ├── WorkSchedule.swift      # 工作时段(SwiftData,分钟数存储)
+│   ├── PoopTimerSchemaV1.swift # 版本化 Schema v1(引用上述模型,文档 #9)
+│   └── PoopTimerMigrationPlan.swift # 迁移计划(当前 v1 无阶段,未来加字段走 v2)
 ├── Services/
 │   ├── TimerService.swift      # 计时状态机:开始/停止/下班自动停止/持久化/恢复补算
 │   ├── NotificationService.swift # 整点提醒、超时提醒的调度与操作处理

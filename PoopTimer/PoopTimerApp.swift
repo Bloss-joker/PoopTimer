@@ -13,7 +13,12 @@ struct PoopTimerApp: App {
         var fallback = false
         let resolved: ModelContainer
         do {
-            resolved = try ModelContainer(for: PoopRecord.self, WorkSchedule.self)
+            // 版本化 Schema + 迁移计划(文档 #9):未来加字段走 v2 + 迁移阶段,存量数据平滑升级。
+            resolved = try ModelContainer(
+                for: Schema(versionedSchema: PoopTimerSchemaV1.self),
+                migrationPlan: PoopTimerMigrationPlan.self,
+                configurations: [ModelConfiguration()]
+            )
         } catch {
             // 持久化库初始化失败(文件损坏/磁盘满等):降级到内存库,App 可用但不持久,
             // 界面横幅提示,而非直接崩溃。
@@ -21,8 +26,9 @@ struct PoopTimerApp: App {
             fallback = true
             do {
                 resolved = try ModelContainer(
-                    for: PoopRecord.self, WorkSchedule.self,
-                    configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+                    for: Schema(versionedSchema: PoopTimerSchemaV1.self),
+                    migrationPlan: PoopTimerMigrationPlan.self,
+                    configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
                 )
             } catch {
                 // 内存库也失败属不可能场景,保留崩溃以便早期暴露。

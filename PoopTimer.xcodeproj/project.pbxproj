@@ -24,6 +24,8 @@
 		CC000000000000000000000F /* MotionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB000000000000000000000F /* MotionService.swift */; };
 		CC0000000000000000000010 /* DurationFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000010 /* DurationFormat.swift */; };
 		CC0000000000000000000011 /* RecordEditSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000011 /* RecordEditSheet.swift */; };
+		CC0000000000000000000012 /* PoopTimerSchemaV1.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000012 /* PoopTimerSchemaV1.swift */; };
+		CC0000000000000000000013 /* PoopTimerMigrationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000013 /* PoopTimerMigrationPlan.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +47,8 @@
 		BB000000000000000000000F /* MotionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionService.swift; sourceTree = "<group>"; };
 		BB0000000000000000000010 /* DurationFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DurationFormat.swift; sourceTree = "<group>"; };
 		BB0000000000000000000011 /* RecordEditSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordEditSheet.swift; sourceTree = "<group>"; };
+		BB0000000000000000000012 /* PoopTimerSchemaV1.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoopTimerSchemaV1.swift; sourceTree = "<group>"; };
+		BB0000000000000000000013 /* PoopTimerMigrationPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoopTimerMigrationPlan.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -91,6 +95,8 @@
 			children = (
 				BB0000000000000000000002 /* PoopRecord.swift */,
 				BB0000000000000000000009 /* WorkSchedule.swift */,
+				BB0000000000000000000012 /* PoopTimerSchemaV1.swift */,
+				BB0000000000000000000013 /* PoopTimerMigrationPlan.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -223,6 +229,8 @@
 				CC000000000000000000000F /* MotionService.swift in Sources */,
 				CC0000000000000000000010 /* DurationFormat.swift in Sources */,
 				CC0000000000000000000011 /* RecordEditSheet.swift in Sources */,
+				CC0000000000000000000012 /* PoopTimerSchemaV1.swift in Sources */,
+				CC0000000000000000000013 /* PoopTimerMigrationPlan.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

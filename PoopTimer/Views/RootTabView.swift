@@ -51,8 +51,9 @@ struct RootTabView: View {
 
 #Preview {
     let container = try! ModelContainer(
-        for: PoopRecord.self, WorkSchedule.self,
-        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        for: Schema(versionedSchema: PoopTimerSchemaV1.self),
+        migrationPlan: PoopTimerMigrationPlan.self,
+        configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
     )
     return RootTabView()
         .environment(TimerService(modelContext: container.mainContext))
