@@ -52,7 +52,11 @@ final class MotionService {
             from: Date(timeIntervalSinceNow: -30),
             to: Date(),
             to: .main
-        ) { [weak self] activities, _ in
+        ) { [weak self] activities, error in
+            if let error {
+                // 查询失败(如权限被拒)时留日志便于排查;降级行为不变,仍尝试实时监测。
+                print("查询最近活动状态失败: \(error)")
+            }
             Task { @MainActor in
                 guard let self else { return }
                 if let latest = activities?.last, latest.walking || latest.running {
