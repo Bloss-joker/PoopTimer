@@ -40,8 +40,14 @@ struct RecordEditSheet: View {
                 if minutes > 0 {
                     Section("修正后") {
                         LabeledContent("结束时间", value: Self.timeFormatter.string(from: newEndDate))
-                        LabeledContent("实际时长", value: DurationFormat.string(from: minutes * 60))
+                        LabeledContent("实际时长", value: DurationFormat.string(from: clampedActualDuration))
                         LabeledContent("带薪时长", value: DurationFormat.string(from: newEffectiveDuration))
+                        if isClamped {
+                            LabeledContent("注意") {
+                                Text("已按当天 23:59:59 截断")
+                                    .foregroundStyle(.orange)
+                            }
+                        }
                         if willBeExcluded {
                             LabeledContent("注意") {
                                 Text("超过 60 分钟,不计入统计")
@@ -59,7 +65,7 @@ struct RecordEditSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") { save() }
-                        .disabled(minutes <= 0)
+                        .disabled(minutes <= 0 || clampedActualDuration < 1)
                 }
             }
         }
@@ -76,19 +82,30 @@ struct RecordEditSheet: View {
         return min(raw, dayEnd)
     }
 
+    /// 实际时长一律从钳制后的 endDate 反算,保证「实际时长 = 结束 - 开始」永成立,
+    /// 输入再大也不会出现 25 小时的实际时长与几小时的结束时间互相矛盾。
+    private var clampedActualDuration: TimeInterval {
+        max(0, newEndDate.timeIntervalSince(record.startDate))
+    }
+
+    /// 输入是否被钳制(输入时长超过当天剩余时间),用于预览提示。
+    private var isClamped: Bool {
+        minutes * 60 > clampedActualDuration + 0.5
+    }
+
     private var newEffectiveDuration: TimeInterval {
         let descriptor = FetchDescriptor<WorkSchedule>()
         let schedules = (try? modelContext.fetch(descriptor)) ?? []
         return WorkTimeCalculator.effectiveDuration(from: record.startDate, to: newEndDate, schedules: schedules)
     }
 
-    /// 修正后是否超过 60 分钟上限(超时不计入)。
+    /// 修正后是否超过 60 分钟上限(超时不计入),基于钳制后的实际时长判定。
     private var willBeExcluded: Bool {
-        minutes * 60 > TimerService.maximumRecordDuration
+        clampedActualDuration > TimerService.maximumRecordDuration
     }
 
     private func save() {
-        record.actualDuration = minutes * 60
+        record.actualDuration = clampedActualDuration
         record.endDate = newEndDate
         record.effectiveDuration = newEffectiveDuration
         // 修正后重新判定超时标记:改回 60 分钟内自动恢复计入统计
