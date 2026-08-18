@@ -69,6 +69,8 @@ final class MotionService {
 
     /// 实时活动更新:连续步行/跑步达到阈值即触发停止,中断则重新计时。
     private func handle(_ activity: CMMotionActivity?) {
+        // 能收到活动更新说明已授权,同步状态(权限弹窗授予后 UI 提示自愈)。
+        if !isAuthorized { isAuthorized = true }
         guard let activity, activity.walking || activity.running else {
             walkingStart = nil
             return

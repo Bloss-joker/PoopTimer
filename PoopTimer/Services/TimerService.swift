@@ -210,6 +210,8 @@ final class TimerService {
 
     private func tick() {
         guard case .running(let startDate) = state else { return }
+        // 每秒刷新运动权限状态:首次授权的系统弹窗结束后,提示能在 1 秒内自愈(查询极廉价)。
+        motionService.refreshAuthorization()
         let now = Date()
         elapsed = now.timeIntervalSince(startDate)
 

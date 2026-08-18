@@ -44,6 +44,15 @@ struct TimerView: View {
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
+            if !timer.motionService.isAvailable {
+                Label("此设备不支持运动检测,请手动点击「结束」", systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            } else if !timer.motionService.isAuthorized {
+                Label("运动检测未授权,自动停止不可用,请手动点击「结束」", systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
             Button(role: .destructive) {
                 timer.stop()
             } label: {
