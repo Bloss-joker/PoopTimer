@@ -9,8 +9,13 @@ import UserNotifications
 final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     // MARK: - 常量
 
-    /// 超时提醒间隔。测试阶段 3 分钟;**正式上线改回 20 分钟(20 * 60)**。
+    /// 超时提醒间隔:Debug 构建 3 分钟(便于测试),Release 构建 20 分钟(正式值)。
+    /// 由编译 flag 自动区分,发布前无需手动修改。
+    #if DEBUG
     static let timeoutInterval: TimeInterval = 3 * 60
+    #else
+    static let timeoutInterval: TimeInterval = 20 * 60
+    #endif
 
     static let reminderCategoryID = "POOP_REMINDER"
     static let timeoutCategoryID = "POOP_TIMEOUT"
