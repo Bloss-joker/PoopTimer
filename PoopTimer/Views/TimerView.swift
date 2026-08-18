@@ -82,6 +82,11 @@ struct TimerView: View {
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
+            if let notice = timer.lastErrorNotice {
+                Text(notice)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
         }
     }
 

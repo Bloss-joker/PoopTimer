@@ -56,6 +56,9 @@ final class TimerService {
     /// 最近一次因时长过短被丢弃的提示文案,nil 表示无。
     private(set) var lastDiscardNotice: String?
 
+    /// 最近一次保存失败的提示文案,nil 表示无。
+    private(set) var lastErrorNotice: String?
+
     // MARK: - 私有
 
     private var ticker: Timer?
@@ -108,6 +111,7 @@ final class TimerService {
         guard !isRunning else { return }
         refreshSchedules()
         lastDiscardNotice = nil
+        lastErrorNotice = nil
         let startDate = Date()
         state = .running(startDate: startDate)
         // 持久化:App 被杀后靠这个字段恢复(见 recoverIfNeeded)。
@@ -265,7 +269,10 @@ final class TimerService {
                 isExcludedFromStats: isExcluded
             )
         } catch {
-            // 保存失败不崩溃,打印日志便于排查;记录仍在上下文中,下次保存会重试。
+            // 保存失败:回滚刚插入的记录,避免它被后续 autosave 意外落库;
+            // 计时状态由 teardown 正常清理,提示用户「未保存」,整体与「未记录」保持一致。
+            modelContext.delete(record)
+            lastErrorNotice = "保存失败,本次记录未保存"
             print("保存记录失败: \(error)")
         }
     }
