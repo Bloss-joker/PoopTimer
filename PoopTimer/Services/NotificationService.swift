@@ -54,9 +54,15 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: - 权限与类别
 
-    /// 请求通知权限(App 首次启动时由 App 入口调用)。
+    /// 请求通知权限(App 首次启动时由 App 入口调用;设置页也可重新请求)。
+    /// 授权成功后立即补调度当天整点提醒:首次启动时请求与调度并发执行,
+    /// 调度大概率在「未决定」状态被跳过,不补一次当天就收不到提醒
+    /// (等下次回前台才生效)。重复调度是幂等的,同一整点会覆盖而非堆叠。
     func requestAuthorization() async {
-        _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        let granted = try? await center.requestAuthorization(options: [.alert, .sound])
+        if granted == true {
+            await scheduleTodayHourlyReminders()
+        }
     }
 
     /// 注册两个通知类别(整点提醒、超时提醒)及其操作按钮。
