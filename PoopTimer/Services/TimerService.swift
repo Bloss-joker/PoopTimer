@@ -200,11 +200,15 @@ final class TimerService {
 
     private func startTicker() {
         ticker?.invalidate()
-        ticker = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.tick()
             }
         }
+        // 加入 .common 模式:页面滚动(.tracking 模式)时计时照常跳动,
+        // 下班自动停止等依赖 tick 的逻辑也不会因滚动而延迟触发。
+        RunLoop.main.add(timer, forMode: .common)
+        ticker = timer
         tick() // 立即刷新一次,避免等 1 秒才显示
     }
 
