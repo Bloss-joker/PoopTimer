@@ -17,7 +17,10 @@ struct ResultCardView: View {
                     resultRow("实际时长", DurationFormat.string(from: result.actualDuration))
                     resultRow("带薪时长", DurationFormat.string(from: result.effectiveDuration))
                     resultRow("本次收益", String(format: "%.2f 元", result.earnings))
-                    resultRow("对比上次", comparisonText)
+
+                    Text(comparisonText)
+                        .font(.headline)
+                        .padding(.top, 4)
 
                     if result.isExcludedFromStats {
                         Label("本次超过 60 分钟,不计入统计与收益", systemImage: "exclamationmark.triangle")
@@ -47,12 +50,12 @@ struct ResultCardView: View {
         .presentationDetents([.medium])
     }
 
-    /// 与上次对比:按秒计算差值;差距不足 1 秒视为持平。
+    /// 对比上次的完整动态文案:首拉显示庆祝语,否则显示比上次长/短多少(按秒计算,差距不足 1 秒视为持平)。
     private var comparisonText: String {
-        guard let previous = result.previousEffectiveDuration else { return "首拉" }
+        guard let previous = result.previousEffectiveDuration else { return "今日首拉!打开局面!" }
         let diff = result.effectiveDuration - previous
-        if diff > 0.5 { return "比上次多 \(DurationFormat.string(from: diff))" }
-        if diff < -0.5 { return "比上次少 \(DurationFormat.string(from: -diff))" }
+        if diff > 0.5 { return "比上次长 \(DurationFormat.string(from: diff))" }
+        if diff < -0.5 { return "比上次短 \(DurationFormat.string(from: -diff))" }
         return "与上次持平"
     }
 
