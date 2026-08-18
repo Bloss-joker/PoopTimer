@@ -100,7 +100,7 @@ struct TimerView: View {
     }
 
     private func formatElapsed(_ interval: TimeInterval) -> String {
-        let total = Int(interval)
+        let total = max(0, Int(interval)) // 防御性钳制,正常路径 tick 已保证非负
         let hours = total / 3600
         let minutes = (total % 3600) / 60
         let seconds = total % 60

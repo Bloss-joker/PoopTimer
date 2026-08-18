@@ -213,7 +213,8 @@ final class TimerService {
         // 每秒刷新运动权限状态:首次授权的系统弹窗结束后,提示能在 1 秒内自愈(查询极廉价)。
         motionService.refreshAuthorization()
         let now = Date()
-        elapsed = now.timeIntervalSince(startDate)
+        // 钳制为 0:用户手动回拨系统时间/跨时区时,避免出现负的已用时间。
+        elapsed = max(0, now.timeIntervalSince(startDate))
 
         // 下班自动停止(文档 2.3.3):开始于工作时段内、跨越当天最后下班时间 → 自动停止。
         // 注意:仅跨「当天最大下班时间」才停,跨午休(如 11:25 开、13:10 停)不会在 11:30 被误停。
