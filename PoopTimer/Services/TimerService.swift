@@ -154,9 +154,11 @@ final class TimerService {
 
         if calendar.isDate(startDate, inSameDayAs: now) {
             // 同一天:已过最后下班时间则补算停止,否则原样恢复计时。
+            // 补算的 endDate 取「当天最后下班时间」而非 now,与前台自动停止口径一致:
+            // 同样的行为不能因为 App 被杀、重开得晚,就多算几小时甚至被标记超时。
             if let maxEnd = WorkTimeCalculator.maxEndDate(onDay: now, schedules: workSchedules),
                startDate < maxEnd, now > maxEnd {
-                finalizeRecovered(startDate: startDate, endDate: now)
+                finalizeRecovered(startDate: startDate, endDate: maxEnd)
             } else {
                 state = .running(startDate: startDate)
                 startTicker()
