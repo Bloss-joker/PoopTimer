@@ -62,11 +62,15 @@ enum StatisticsService {
             daily[day, default: 0] += record.effectiveDuration
         }
 
-        let earnings = EarningsService.earnings(
-            effectiveDuration: total,
-            monthlySalary: monthlySalary,
-            dailyWorkMinutes: dailyWorkMinutes
-        )
+        // 总收益:逐条记录按分钟取整后求和,与结果卡片的单次收益口径一致。
+        // 若先聚合秒数再取整,两次 90 秒会得到 3 分钟的钱,与两张卡片(2+2=4 分钟)对不上。
+        let earnings = filtered.reduce(0.0) { partial, record in
+            partial + EarningsService.earnings(
+                effectiveDuration: record.effectiveDuration,
+                monthlySalary: monthlySalary,
+                dailyWorkMinutes: dailyWorkMinutes
+            )
+        }
         return StatisticsSummary(
             totalEffective: total,
             count: count,
