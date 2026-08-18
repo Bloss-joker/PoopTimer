@@ -17,7 +17,7 @@ struct StopResult: Identifiable, Equatable {
     /// 实际/带薪时长(秒,精确到秒显示)。
     let actualDuration: TimeInterval
     let effectiveDuration: TimeInterval
-    /// 上一次记录的有效带薪时长(秒),nil 表示首拉。
+    /// 对比基线的有效带薪时长(秒),nil 表示「今日首拉」(当天此前没有任何记录)。
     let previousEffectiveDuration: TimeInterval?
     /// 本次收益(元)。收益按分钟计算,秒数不计入;超时记录为 0。
     let earnings: Double
@@ -268,11 +268,18 @@ final class TimerService {
         }
     }
 
-    /// 查找开始时间之前最近一条记录的有效时长(秒),无记录返回 nil(首拉)。
-    /// 超时不计入的记录不参与对比;必须在插入新记录之前调用。
+    /// 对比基线查找,必须在插入新记录之前调用:
+    /// 1. 「今日首拉」按当天判定:开始日期当天此前没有任何记录 → 返回 nil(与昨天/历史无关);
+    /// 2. 当天已有记录 → 返回最近一条有效(非超时)记录的带薪时长作为对比基线
+    ///    (当天第二次拉时基线即当天第一条;当天记录全为超时时回退到更早的有效记录)。
     private func previousEffectiveDuration(before startDate: Date) -> TimeInterval? {
         let descriptor = FetchDescriptor<PoopRecord>(sortBy: [SortDescriptor(\.endDate, order: .reverse)])
         let records = (try? modelContext.fetch(descriptor)) ?? []
+        let calendar = Calendar.current
+
+        let hasRecordToday = records.contains { calendar.isDate($0.startDate, inSameDayAs: startDate) }
+        guard hasRecordToday else { return nil }
+
         guard let last = records.first(where: { $0.endDate <= startDate && !$0.isOvertimeExcluded }) else { return nil }
         return last.effectiveDuration
     }
